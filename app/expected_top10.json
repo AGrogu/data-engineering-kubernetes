@@ -1,0 +1,12 @@
+[
+  {"skills": ["PostgreSQL", "Python"], "count": 1306},
+  {"skills": ["Git", "Python"], "count": 905},
+  {"skills": ["Docker", "Python"], "count": 779},
+  {"skills": ["Python", "SQL"], "count": 775},
+  {"skills": ["Django Framework", "Python"], "count": 722},
+  {"skills": ["Linux", "Python"], "count": 662},
+  {"skills": ["Git", "PostgreSQL"], "count": 494},
+  {"skills": ["Docker", "PostgreSQL"], "count": 479},
+  {"skills": ["Python", "Redis"], "count": 457},
+  {"skills": ["FastAPI", "Python"], "count": 450}
+]

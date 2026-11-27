@@ -1,0 +1,852 @@
+# Манифесты выполненных опытов. Для последовательного запуска используйте scripts/lab.py.
+# Не применяйте весь файл сразу: OOM и отказ по квоте являются намеренными опытами.
+{
+  "apiVersion": "v1",
+  "kind": "Namespace",
+  "metadata": {
+    "name": "skills-lab"
+  }
+}
+---
+{
+  "apiVersion": "scheduling.k8s.io/v1",
+  "kind": "PriorityClass",
+  "metadata": {
+    "name": "lab-infra"
+  },
+  "value": 200000,
+  "globalDefault": false,
+  "preemptionPolicy": "PreemptLowerPriority"
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "rustfs-data",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "16Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "rustfs",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "replicas": 1,
+    "strategy": {
+      "type": "Recreate"
+    },
+    "selector": {
+      "matchLabels": {
+        "app": "rustfs"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "rustfs"
+        }
+      },
+      "spec": {
+        "securityContext": {
+          "fsGroup": 10001
+        },
+        "initContainers": [
+          {
+            "name": "directories",
+            "image": "skills-lab:hw3",
+            "imagePullPolicy": "Never",
+            "command": [
+              "python",
+              "-c",
+              "import os; [os.makedirs('/data/disk'+str(i), exist_ok=True) for i in range(1,5)]"
+            ],
+            "volumeMounts": [
+              {
+                "name": "data",
+                "mountPath": "/data"
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "50m",
+                "memory": "64Mi"
+              },
+              "limits": {
+                "cpu": "250m",
+                "memory": "64Mi"
+              }
+            }
+          }
+        ],
+        "containers": [
+          {
+            "name": "rustfs",
+            "image": "rustfs/rustfs:1.0.1",
+            "args": [
+              "/data/disk{1...4}"
+            ],
+            "env": [
+              {
+                "name": "RUSTFS_ACCESS_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "s3-credentials",
+                    "key": "AWS_ACCESS_KEY_ID"
+                  }
+                }
+              },
+              {
+                "name": "RUSTFS_SECRET_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "s3-credentials",
+                    "key": "AWS_SECRET_ACCESS_KEY"
+                  }
+                }
+              },
+              {
+                "name": "RUSTFS_VOLUMES",
+                "value": "/data/disk{1...4}"
+              },
+              {
+                "name": "RUSTFS_ADDRESS",
+                "value": ":9000"
+              },
+              {
+                "name": "RUSTFS_CONSOLE_ENABLE",
+                "value": "false"
+              },
+              {
+                "name": "RUSTFS_UNSAFE_BYPASS_DISK_CHECK",
+                "value": "true"
+              },
+              {
+                "name": "RUSTFS_STORAGE_CLASS_STANDARD",
+                "value": "EC:2"
+              }
+            ],
+            "ports": [
+              {
+                "containerPort": 9000
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "data",
+                "mountPath": "/data"
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "250m",
+                "memory": "256Mi"
+              },
+              "limits": {
+                "cpu": "2",
+                "memory": "2Gi"
+              }
+            },
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 9000
+              },
+              "initialDelaySeconds": 5,
+              "periodSeconds": 3
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "persistentVolumeClaim": {
+              "claimName": "rustfs-data"
+            }
+          }
+        ],
+        "priorityClassName": "lab-infra"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "rustfs",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "selector": {
+      "app": "rustfs"
+    },
+    "ports": [
+      {
+        "port": 9000,
+        "targetPort": 9000
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "memory-profile",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "backoffLimit": 0,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "memory-profile"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "calculate",
+            "image": "skills-lab:hw3",
+            "imagePullPolicy": "Never",
+            "args": [
+              "calculate"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "250m",
+                "memory": "64Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "1024Mi"
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "input",
+                "mountPath": "/input",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "terminationGracePeriodSeconds": 2,
+        "volumes": [
+          {
+            "name": "input",
+            "hostPath": {
+              "path": "/lab-input",
+              "type": "Directory"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "memory-oom-32mi",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "backoffLimit": 0,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "memory-oom-32mi"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "calculate",
+            "image": "skills-lab:hw3",
+            "imagePullPolicy": "Never",
+            "args": [
+              "calculate"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "250m",
+                "memory": "16Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "32Mi"
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "input",
+                "mountPath": "/input",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "terminationGracePeriodSeconds": 2,
+        "volumes": [
+          {
+            "name": "input",
+            "hostPath": {
+              "path": "/lab-input",
+              "type": "Directory"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "memory-tuned-80mi",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "backoffLimit": 0,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "memory-tuned-80mi"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "calculate",
+            "image": "skills-lab:hw3",
+            "imagePullPolicy": "Never",
+            "args": [
+              "calculate"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "250m",
+                "memory": "64Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "80Mi"
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "input",
+                "mountPath": "/input",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "terminationGracePeriodSeconds": 2,
+        "volumes": [
+          {
+            "name": "input",
+            "hostPath": {
+              "path": "/lab-input",
+              "type": "Directory"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "prepare-input",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "backoffLimit": 0,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "prepare-input"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "calculate",
+            "image": "skills-lab:hw3",
+            "imagePullPolicy": "Never",
+            "args": [
+              "prepare",
+              "--parts",
+              "4"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "250m",
+                "memory": "64Mi"
+              },
+              "limits": {
+                "cpu": "2",
+                "memory": "512Mi"
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "input",
+                "mountPath": "/input",
+                "readOnly": true
+              }
+            ],
+            "env": [
+              {
+                "name": "S3_ENDPOINT",
+                "value": "http://rustfs:9000"
+              },
+              {
+                "name": "S3_BUCKET",
+                "value": "hh-lake"
+              },
+              {
+                "name": "AWS_ACCESS_KEY_ID",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "s3-credentials",
+                    "key": "AWS_ACCESS_KEY_ID"
+                  }
+                }
+              },
+              {
+                "name": "AWS_SECRET_ACCESS_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "s3-credentials",
+                    "key": "AWS_SECRET_ACCESS_KEY"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "terminationGracePeriodSeconds": 2,
+        "volumes": [
+          {
+            "name": "input",
+            "hostPath": {
+              "path": "/lab-input",
+              "type": "Directory"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "skills-parallel",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "backoffLimit": 0,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "skills-parallel"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "calculate",
+            "image": "skills-lab:hw3",
+            "imagePullPolicy": "Never",
+            "args": [
+              "calculate"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "250m",
+                "memory": "64Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "S3_ENDPOINT",
+                "value": "http://rustfs:9000"
+              },
+              {
+                "name": "S3_BUCKET",
+                "value": "hh-lake"
+              },
+              {
+                "name": "AWS_ACCESS_KEY_ID",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "s3-credentials",
+                    "key": "AWS_ACCESS_KEY_ID"
+                  }
+                }
+              },
+              {
+                "name": "AWS_SECRET_ACCESS_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "s3-credentials",
+                    "key": "AWS_SECRET_ACCESS_KEY"
+                  }
+                }
+              },
+              {
+                "name": "JOB_COMPLETION_INDEX",
+                "valueFrom": {
+                  "fieldRef": {
+                    "fieldPath": "metadata.annotations['batch.kubernetes.io/job-completion-index']"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "terminationGracePeriodSeconds": 2
+      }
+    },
+    "completionMode": "Indexed",
+    "completions": 4,
+    "parallelism": 4
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "skills-merge",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "backoffLimit": 0,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "skills-merge"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "calculate",
+            "image": "skills-lab:hw3",
+            "imagePullPolicy": "Never",
+            "args": [
+              "merge",
+              "--parts",
+              "4"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "250m",
+                "memory": "64Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "S3_ENDPOINT",
+                "value": "http://rustfs:9000"
+              },
+              {
+                "name": "S3_BUCKET",
+                "value": "hh-lake"
+              },
+              {
+                "name": "AWS_ACCESS_KEY_ID",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "s3-credentials",
+                    "key": "AWS_ACCESS_KEY_ID"
+                  }
+                }
+              },
+              {
+                "name": "AWS_SECRET_ACCESS_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "s3-credentials",
+                    "key": "AWS_SECRET_ACCESS_KEY"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "terminationGracePeriodSeconds": 2
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "scheduling.k8s.io/v1",
+  "kind": "PriorityClass",
+  "metadata": {
+    "name": "lab-low"
+  },
+  "value": 100,
+  "globalDefault": false,
+  "preemptionPolicy": "PreemptLowerPriority"
+}
+---
+{
+  "apiVersion": "scheduling.k8s.io/v1",
+  "kind": "PriorityClass",
+  "metadata": {
+    "name": "lab-high"
+  },
+  "value": 100000,
+  "globalDefault": false,
+  "preemptionPolicy": "PreemptLowerPriority"
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "cpu-holder",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "restartPolicy": "Never",
+    "terminationGracePeriodSeconds": 1,
+    "containers": [
+      {
+        "name": "task",
+        "image": "skills-lab:hw3",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python",
+          "-c",
+          "import time; print('task running', flush=True); time.sleep(1200)"
+        ],
+        "resources": {
+          "requests": {
+            "cpu": "14550m",
+            "memory": "32Mi"
+          },
+          "limits": {
+            "cpu": "14550m",
+            "memory": "64Mi"
+          }
+        }
+      }
+    ],
+    "priorityClassName": "lab-low"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "cpu-waiting",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "restartPolicy": "Never",
+    "terminationGracePeriodSeconds": 1,
+    "containers": [
+      {
+        "name": "task",
+        "image": "skills-lab:hw3",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python",
+          "-c",
+          "import time; print('task running', flush=True); time.sleep(1200)"
+        ],
+        "resources": {
+          "requests": {
+            "cpu": "500m",
+            "memory": "32Mi"
+          },
+          "limits": {
+            "cpu": "500m",
+            "memory": "64Mi"
+          }
+        }
+      }
+    ],
+    "priorityClassName": "lab-low"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "cpu-high",
+    "namespace": "skills-lab"
+  },
+  "spec": {
+    "restartPolicy": "Never",
+    "terminationGracePeriodSeconds": 1,
+    "containers": [
+      {
+        "name": "task",
+        "image": "skills-lab:hw3",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python",
+          "-c",
+          "import time; print('task running', flush=True); time.sleep(1200)"
+        ],
+        "resources": {
+          "requests": {
+            "cpu": "500m",
+            "memory": "32Mi"
+          },
+          "limits": {
+            "cpu": "500m",
+            "memory": "64Mi"
+          }
+        }
+      }
+    ],
+    "priorityClassName": "lab-high"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Namespace",
+  "metadata": {
+    "name": "skills-quota"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "ResourceQuota",
+  "metadata": {
+    "name": "lab-quota",
+    "namespace": "skills-quota"
+  },
+  "spec": {
+    "hard": {
+      "requests.cpu": "500m",
+      "requests.memory": "256Mi",
+      "limits.cpu": "1",
+      "limits.memory": "512Mi",
+      "pods": "3"
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "quota-first",
+    "namespace": "skills-quota"
+  },
+  "spec": {
+    "restartPolicy": "Never",
+    "terminationGracePeriodSeconds": 1,
+    "containers": [
+      {
+        "name": "task",
+        "image": "skills-lab:hw3",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python",
+          "-c",
+          "import time; print('task running', flush=True); time.sleep(1200)"
+        ],
+        "resources": {
+          "requests": {
+            "cpu": "400m",
+            "memory": "32Mi"
+          },
+          "limits": {
+            "cpu": "400m",
+            "memory": "64Mi"
+          }
+        }
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "quota-rejected",
+    "namespace": "skills-quota"
+  },
+  "spec": {
+    "restartPolicy": "Never",
+    "terminationGracePeriodSeconds": 1,
+    "containers": [
+      {
+        "name": "task",
+        "image": "skills-lab:hw3",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python",
+          "-c",
+          "import time; print('task running', flush=True); time.sleep(1200)"
+        ],
+        "resources": {
+          "requests": {
+            "cpu": "400m",
+            "memory": "32Mi"
+          },
+          "limits": {
+            "cpu": "400m",
+            "memory": "64Mi"
+          }
+        }
+      }
+    ]
+  }
+}

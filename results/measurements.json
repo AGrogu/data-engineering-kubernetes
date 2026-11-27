@@ -1,0 +1,321 @@
+{
+  "run": {
+    "started_at": "2026-11-27T09:03:42.613481+00:00",
+    "cluster": "kind-skills-lab",
+    "memory": {
+      "profile_limit": "1024Mi",
+      "peak_rss_mib": 53.766,
+      "oom_job": "memory-oom-32mi",
+      "oom_limit": "32Mi",
+      "tuned_limit_mib": 80,
+      "formula": "ceil(peak_RSS_MiB * 1.30 / 16) * 16",
+      "tuned_success": true
+    },
+    "s3": {
+      "type": "RustFS",
+      "bucket": "hh-lake",
+      "persistent": true,
+      "parts": 4,
+      "parallel_successes": 4,
+      "matches_homework3": true
+    },
+    "scheduling": {
+      "allocatable_cpu_m": 16000,
+      "existing_requests_cpu_m": 1200,
+      "holder_cpu_m": 14550,
+      "remaining_cpu_m": 250,
+      "contender_cpu_m": 500,
+      "insufficient_cpu": true,
+      "preemption": true
+    },
+    "quota": {
+      "namespace": "skills-quota",
+      "cpu_limit": "500m",
+      "first_request": "400m",
+      "second_request": "400m",
+      "rejected": true
+    },
+    "finished_at": "2026-11-27T09:08:13.388200+00:00"
+  },
+  "memory_profile": {
+    "input": "/input/it_vacancies_2024.csv",
+    "rows": 229388,
+    "selected": 3894,
+    "with_skills": 2986,
+    "unique": {
+      "1": 1426,
+      "2": 19259,
+      "3": 120466
+    },
+    "top10_pairs": [
+      {
+        "skills": [
+          "PostgreSQL",
+          "Python"
+        ],
+        "count": 1306
+      },
+      {
+        "skills": [
+          "Git",
+          "Python"
+        ],
+        "count": 905
+      },
+      {
+        "skills": [
+          "Docker",
+          "Python"
+        ],
+        "count": 779
+      },
+      {
+        "skills": [
+          "Python",
+          "SQL"
+        ],
+        "count": 775
+      },
+      {
+        "skills": [
+          "Django Framework",
+          "Python"
+        ],
+        "count": 722
+      },
+      {
+        "skills": [
+          "Linux",
+          "Python"
+        ],
+        "count": 662
+      },
+      {
+        "skills": [
+          "Git",
+          "PostgreSQL"
+        ],
+        "count": 494
+      },
+      {
+        "skills": [
+          "Docker",
+          "PostgreSQL"
+        ],
+        "count": 479
+      },
+      {
+        "skills": [
+          "Python",
+          "Redis"
+        ],
+        "count": 457
+      },
+      {
+        "skills": [
+          "FastAPI",
+          "Python"
+        ],
+        "count": 450
+      }
+    ],
+    "elapsed_seconds": 4.5308,
+    "peak_rss_mib": 53.766,
+    "cgroup_memory.peak": "895291392",
+    "cgroup_memory.current": "895291392",
+    "cgroup_memory.max": "1073741824",
+    "cgroup_memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+  },
+  "memory_tuned": {
+    "input": "/input/it_vacancies_2024.csv",
+    "rows": 229388,
+    "selected": 3894,
+    "with_skills": 2986,
+    "unique": {
+      "1": 1426,
+      "2": 19259,
+      "3": 120466
+    },
+    "top10_pairs": [
+      {
+        "skills": [
+          "PostgreSQL",
+          "Python"
+        ],
+        "count": 1306
+      },
+      {
+        "skills": [
+          "Git",
+          "Python"
+        ],
+        "count": 905
+      },
+      {
+        "skills": [
+          "Docker",
+          "Python"
+        ],
+        "count": 779
+      },
+      {
+        "skills": [
+          "Python",
+          "SQL"
+        ],
+        "count": 775
+      },
+      {
+        "skills": [
+          "Django Framework",
+          "Python"
+        ],
+        "count": 722
+      },
+      {
+        "skills": [
+          "Linux",
+          "Python"
+        ],
+        "count": 662
+      },
+      {
+        "skills": [
+          "Git",
+          "PostgreSQL"
+        ],
+        "count": 494
+      },
+      {
+        "skills": [
+          "Docker",
+          "PostgreSQL"
+        ],
+        "count": 479
+      },
+      {
+        "skills": [
+          "Python",
+          "Redis"
+        ],
+        "count": 457
+      },
+      {
+        "skills": [
+          "FastAPI",
+          "Python"
+        ],
+        "count": 450
+      }
+    ],
+    "elapsed_seconds": 4.4399,
+    "peak_rss_mib": 53.652,
+    "cgroup_memory.peak": "83857408",
+    "cgroup_memory.current": "83595264",
+    "cgroup_memory.max": "83886080",
+    "cgroup_memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+  },
+  "input": {
+    "source_bytes": 847619384,
+    "sha256": "303db922b541e4440906f5a7e8be32fb55e8808f950ffddb8c272f1548212a65",
+    "parts": 4,
+    "rows_per_part": [
+      57347,
+      57347,
+      57347,
+      57347
+    ],
+    "total_rows": 229388,
+    "elapsed_seconds": 19.385,
+    "peak_rss_mib": 83.457,
+    "cgroup_memory.peak": "536870912",
+    "cgroup_memory.current": "517185536",
+    "cgroup_memory.max": "536870912",
+    "cgroup_memory.events": "low 0\nhigh 0\nmax 48\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+  },
+  "final_result": {
+    "rows": 229388,
+    "selected": 3894,
+    "with_skills": 2986,
+    "unique_pairs": 19259,
+    "top10_pairs": [
+      {
+        "skills": [
+          "PostgreSQL",
+          "Python"
+        ],
+        "count": 1306
+      },
+      {
+        "skills": [
+          "Git",
+          "Python"
+        ],
+        "count": 905
+      },
+      {
+        "skills": [
+          "Docker",
+          "Python"
+        ],
+        "count": 779
+      },
+      {
+        "skills": [
+          "Python",
+          "SQL"
+        ],
+        "count": 775
+      },
+      {
+        "skills": [
+          "Django Framework",
+          "Python"
+        ],
+        "count": 722
+      },
+      {
+        "skills": [
+          "Linux",
+          "Python"
+        ],
+        "count": 662
+      },
+      {
+        "skills": [
+          "Git",
+          "PostgreSQL"
+        ],
+        "count": 494
+      },
+      {
+        "skills": [
+          "Docker",
+          "PostgreSQL"
+        ],
+        "count": 479
+      },
+      {
+        "skills": [
+          "Python",
+          "Redis"
+        ],
+        "count": 457
+      },
+      {
+        "skills": [
+          "FastAPI",
+          "Python"
+        ],
+        "count": 450
+      }
+    ],
+    "elapsed_seconds": 0.1097,
+    "peak_rss_mib": 61.078,
+    "cgroup_memory.peak": "55709696",
+    "cgroup_memory.current": "55709696",
+    "cgroup_memory.max": "268435456",
+    "cgroup_memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "matches_homework3": true
+  }
+}
